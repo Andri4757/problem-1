@@ -1,0 +1,104 @@
+
+-- Problem 1: University Course Enrollment System
+DROP TABLE IF EXISTS enrollments;
+DROP TABLE IF EXISTS courses;
+DROP TABLE IF EXISTS professors;
+DROP TABLE IF EXISTS students;
+-- 1) CREATE TABLES
+CREATE TABLE students (
+  id SERIAL PRIMARY KEY,
+  first_name TEXT NOT NULL,
+  last_name  TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  school_enrollment_date DATE NOT NULL
+);
+CREATE TABLE professors (
+  id SERIAL PRIMARY KEY,
+  first_name TEXT NOT NULL,
+  last_name  TEXT NOT NULL,
+  department TEXT NOT NULL
+);
+CREATE TABLE courses (
+  id SERIAL PRIMARY KEY,
+  course_name TEXT NOT NULL UNIQUE,
+  course_description TEXT NOT NULL,
+  professor_id INT NOT NULL,
+  CONSTRAINT fk_courses_professor
+    FOREIGN KEY (professor_id) REFERENCES professors(id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+);
+CREATE TABLE enrollments (
+  student_id INT NOT NULL,
+  course_id  INT NOT NULL,
+  enrollment_date DATE NOT NULL,
+  PRIMARY KEY (student_id, course_id),
+  CONSTRAINT fk_enrollments_student
+    FOREIGN KEY (student_id) REFERENCES students(id)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+  CONSTRAINT fk_enrollments_course
+    FOREIGN KEY (course_id) REFERENCES courses(id)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+);
+
+-- 2) INSERT DATA (>=5 students, >=4 professors, >=3 courses, >=5 enrollments)
+INSERT INTO students (first_name, last_name, email, school_enrollment_date) VALUES
+('Alice','Johnson','alice@uni.ca','2024-09-03'),
+('Bob','Smith','bob@uni.ca','2023-09-05'),
+('Carol','Lee','carol@uni.ca','2024-01-08'),
+('David','Brown','david@uni.ca','2022-09-06'),
+('Eva','Martinez','eva@uni.ca','2024-09-03');
+
+INSERT INTO professors (first_name, last_name, department) VALUES
+('John','Carter','Physics'),
+('Mary','Nguyen','Computer Science'),
+('Sarah','Patel','Mathematics'),
+('Mark','Wilson','Chemistry');
+
+INSERT INTO courses (course_name, course_description, professor_id) VALUES
+('Physics 101','Intro mechanics and basic electricity.', 1),
+('Intro to Programming','Basics of programming.', 2),
+('Calculus I','Limits, derivatives, integrals.', 3);
+
+INSERT INTO enrollments (student_id, course_id, enrollment_date) VALUES
+(1,1,'2024-09-10'),
+(2,1,'2024-09-11'),
+(3,1,'2024-09-12'),
+(1,2,'2024-09-10'),
+(4,2,'2024-09-13'),
+(5,3,'2024-09-10');
+
+-- 3) REQUIRED QUERIES
+
+-- Q1: Full names of students enrolled in “Physics 101”
+SELECT s.first_name || ' ' || s.last_name AS full_name
+FROM students s
+JOIN enrollments e ON e.student_id = s.id
+JOIN courses c ON c.id = e.course_id
+WHERE c.course_name = 'Physics 101'
+ORDER BY full_name;
+
+-- Q2: All courses + professor full name
+SELECT c.course_name,
+       p.first_name || ' ' || p.last_name AS professor_full_name
+FROM courses c
+JOIN professors p ON p.id = c.professor_id
+ORDER BY c.course_name;
+
+-- Q3: All courses that have students enrolled
+SELECT DISTINCT c.id, c.course_name
+FROM courses c
+JOIN enrollments e ON e.course_id = c.id
+ORDER BY c.id;
+
+-- 4) UPDATE: Update one student's email (Bob)
+UPDATE students
+SET email = 'bob.updated@uni.ca'
+WHERE email = 'bob@uni.ca';
+
+-- 5) DELETE: Remove a student from one of their courses
+-- Example: remove Alice from Intro to Programming
+DELETE FROM enrollments
+WHERE student_id = 1 AND course_id = 2;
